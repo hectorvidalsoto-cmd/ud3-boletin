@@ -22,6 +22,8 @@ echo "<h1>Hola desde PHP " . PHP_VERSION . "</h1>";
 echo "<p>Hora del servidor: " . date('H:i:s') . "</p>";
 ```
 
+![imagen de ejemplo](img/10.3.png)
+
 compose.yaml:
 
 ```yaml
@@ -44,8 +46,11 @@ services:
 
   api:
     image: mccutchen/go-httpbin
-conf/default.conf:
 ```
+
+![imagen de ejemplo](img/10.1.png)
+
+conf/default.conf:
 
 ```nginx
 server {
@@ -76,16 +81,44 @@ server {
 }
 ```
 
+![imagen de ejemplo](img/10.2.png)
+
+![imagen de ejemplo](img/10.4.png)
+
+![imagen de ejemplo](img/10.5.png)
+
 Levanta el proyecto y comprueba que responden /, /css/estilos.css, /hola.php y /api/get. A continuación:
 
 1. Muestra con los logs de web y php qué peticiones atiende solo Nginx y cuáles llegan a PHP-FPM.
+![imagen de ejemplo](img/10.6.png)
+![imagen de ejemplo](img/10.7.png)
+![imagen de ejemplo](img/10.8.png)
+![imagen de ejemplo](img/10.9.png)
 
 2. Provoca un 502 deteniendo PHP-FPM y otro con un proxy_pass a un puerto en el que api no escucha. Para cada uno, copia la línea del log de errores de Nginx y explica la causa.
+![imagen de ejemplo](img/10.10.png)
+al hacer `docker compose stop php`, el contenedor de PHP-FPM deja de existir en la red y su IP (`172.20.0.3`) queda inalcanzable. Nginx intenta conectar con `fastcgi://172.20.0.3:9000` y recibe `113: Host is unreachable`, por lo que devuelve `502 Bad Gateway` al cliente. La línea del log de `web` es:
+  `connect() failed (113: Host is unreachable) while connecting to upstream, ... upstream: "fastcgi://172.20.0.3:9000"`
+![imagen de ejemplo](img/10.11.png)
 
 3. Provoca un 504 y explica la línea del log correspondiente. Pista: httpbin tiene la ruta /delay/N, que tarda N segundos en responder; combínala con la directiva proxy_read_timeout.
+![imagen de ejemplo](img/10.12.png)
+![imagen de ejemplo](img/10.13.png)
+Causa: httpbin tarda 10 segundos en responder (/delay/10), pero Nginx corta a los 2 segundos (proxy_read_timeout 2s).
 
 4. Monta la carpeta public solo en el contenedor de Nginx (quítala del de PHP-FPM) y pide hola.php. Explica la respuesta obtenida y la línea del log de PHP-FPM.
+![imagen de ejemplo](img/10.14.png)
+![imagen de ejemplo](img/10.15.png)
+Nginx pasa SCRIPT_FILENAME=/var/www/html/hola.php a PHP-FPM, pero PHP-FPM no tiene el volumen montado y no encuentra el archivo. Nginx devuelve 404 porque try_files $uri =404 no lo encuentra en su propio volumen (o porque PHP-FPM responde con error). El log de PHP-FPM muestra que no puede abrir el script.
 
 5. Explica qué ocurre si se elimina el bloque location ~ \.php$ y por qué es un problema de seguridad grave.
+
+Si se elimina el bloque location ~ \.php$:
+
+- Nginx ya no envía los .php a PHP-FPM; los trata como archivos estáticos y los sirve tal cual.
+
+- El navegador recibiría el código fuente PHP en texto plano (```<?php echo ... ?>```), no el resultado de ejecutarlo.
+
+- Es un problema de seguridad grave porque expone código fuente, credenciales de base de datos, claves API, lógica interna y posibles vulnerabilidades. Cualquiera podría descargar el código de la aplicación.
 
 Deja el proyecto en su estado inicial antes de pasar al siguiente ejercicio.

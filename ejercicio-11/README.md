@@ -20,6 +20,8 @@ def index():
     return f"<h1>Visitas: {visitas}</h1><p>X-Forwarded-For: {ip}</p>"
 ```
 
+![imagen de ejmplo](img/11.1.png)
+
 contador/Dockerfile:
 
 ```dockerfile
@@ -30,4 +32,11 @@ COPY app.py .
 CMD ["flask", "--app", "app", "run", "--host", "0.0.0.0", "--port", "5000"]
 ```
 
+![imagen de ejmplo](img/11.2.png)
+
 Añade a compose.yaml un servicio contador, construido a partir de esa carpeta, y un servicio redis con la imagen redis:alpine. Publica la aplicación a través de Nginx en la ruta /contador/, sin publicar el puerto de la aplicación ni el de Redis. Comprueba que el contador aumenta en cada petición y que la aplicación recibe la IP del cliente en la cabecera X-Forwarded-For.
+
+![imagen de ejmplo](img/11.3.png)
+![imagen de ejmplo](img/11.4.png)
+![imagen de ejmplo](img/11.5.png)
+![imagen de ejmplo](img/11.6.png)

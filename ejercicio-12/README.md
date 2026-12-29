@@ -4,6 +4,8 @@
 
 Con el proyecto del ejercicio 10 en marcha, guarda este script como `pruebas.sh`. Comprueba que cada URL devuelve el código de estado esperado y termina con un código de salida igual al número de fallos:
 
+![imagen de ejmplo](img/12.1.png)
+
 ```bash
 #!/usr/bin/env bash
 # pruebas.sh: comprueba que cada URL devuelve el código de estado esperado

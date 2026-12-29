@@ -1,0 +1,19 @@
+services:
+  web:
+    image: nginx:stable-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./public:/var/www/html:ro
+      - ./conf:/etc/nginx/conf.d:ro
+    depends_on:
+      - php
+      - api
+
+  php:
+    image: php:8.4-fpm-alpine
+    volumes:
+      - ./public:/var/www/html:ro
+
+  api:
+    image: mccutchen/go-httpbin
