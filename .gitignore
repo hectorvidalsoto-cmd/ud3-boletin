@@ -1,0 +1,44 @@
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+
+# Cookies y sesiones de curl
+cookies.txt
+*.cookies
+
+# Logs
+*.log
+logs/
+
+# Archivos temporales / basura del sistema
+*.tmp
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Capturas temporales (las definitivas van en img/)
+*.png
+*.jpg
+*.jpeg
+# ...pero permite las de img/ si las usas
+!**/img/*.png
+!**/img/*.jpg
+!**/img/*.jpeg
+
+# Datos locales de volúmenes o pruebas
+db_data/
+*.sqlite
+*.db
+
+# Entornos virtuales / dependencias locales
+venv/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
