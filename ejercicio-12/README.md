@@ -36,6 +36,7 @@ echo "Pruebas con fallos: $fallos"
 exit "$fallos"
 ```
 
+![imagen de ejemplo](img/12.2.png)
 Amplía el script para que, además del código de estado:
 
 - Compruebe que /css/estilos.css se sirve con Content-Type: text/css.
@@ -43,3 +44,5 @@ Amplía el script para que, además del código de estado:
 - Compruebe que la respuesta de /hola.php contiene el texto Hola desde PHP.
 
 - Muestre el tiempo de respuesta de cada petición (pista: curl -w "%{time_total}").
+
+![imagen de ejemplo](img/12.3.png)
