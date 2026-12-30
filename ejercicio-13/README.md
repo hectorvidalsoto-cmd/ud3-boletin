@@ -88,36 +88,85 @@ docker-php-ext-install es una utilidad de la imagen oficial que compila e instal
 
 docs/especificacion.md: plantilla de la especificación de despliegue.
 
-```markdown
-# Especificación de despliegue: <nombre de la aplicación>
+## Especificación de despliegue: <nombre de la aplicación>
 
-## 1. Descripción
-Qué hace la aplicación, quién la usa y qué versión se despliega.
+### 1. Descripción
 
-## 2. Arquitectura
-Diagrama de componentes y comunicaciones (Mermaid).
+Aplicación web que muestra un catálogo de productos leídos de una base de datos MySQL. La usan clientes internos para consultar el catálogo. Versión 1.0.
 
-## 3. Componentes
-| Componente | Imagen y versión | Puerto interno | Publicado | Redes | Volúmenes | Configuración |
+### 2. Arquitectura
 
-## 4. Recursos y dependencias
-Infraestructura, dominio, dependencias de la aplicación, servicios externos.
-
-## 5. Configuración y secretos
-Variables de entorno necesarias (sin valores reales) y dónde se definen.
-
-## 6. Requisitos y criterios de aceptación
-Requisitos funcionales y no funcionales, cada uno con su comprobación.
-
-## 7. Procedimiento de despliegue
-Pasos ordenados y reproducibles.
-
-## 8. Pruebas
-Pruebas realizadas y resultado obtenido.
-
-## 9. Operación
-Logs, copias de seguridad, actualización y vuelta atrás.
+```mermaid
+flowchart LR
+  U[Navegador del usuario] -->|HTTP 8080| W[Nginx web]
+  W -->|FastCGI 9000| P[PHP-FPM]
+  P -->|MySQL 3306| DB[(MySQL 8.4)]
 ```
+
+### 3. Componentes
+
+| Componente | Imagen y versión | Puerto interno | Publicado | Redes | Volúmenes | Configuración |
+| --- | --- | --- | --- | --- | --- | --- |
+| web | nginx:stable-alpine | 80 | 127.0.0.1:8080 | default | `./public:/var/www/html:ro`, `./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro` | `nginx/default.conf` |
+| php | build `./php` (php:8.4-fpm-alpine + pdo_mysql) | 9000 | No | default | `./public:/var/www/html:ro` | Variables `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` |
+| db | mysql:8.4 | 3306 | No | default | `db_data:/var/lib/mysql`, `./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro` | Variables `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` + healthcheck |
+
+### 4. Recursos y dependencias
+
+- **Infraestructura:** VM Ubuntu con Docker y Docker Compose. Disco suficiente para las imágenes y el volumen de datos.
+- **Dominio:** no aplica en entorno local; acceso por `http://localhost:8080`.
+- **Dependencias de la aplicación:** Nginx, PHP-FPM 8.4 con extensión `pdo_mysql`, MySQL 8.4.
+- **Servicios externos:** ninguno.
+- **Persistencia:** volumen con nombre `db_data` para los datos de MySQL.
+
+### 5. Configuración y secretos
+
+Variables de entorno definidas en `.env` (no se sube al repositorio):
+
+- `DB_NAME`: nombre de la base de datos.
+- `DB_USER`: usuario de la aplicación (no root).
+- `DB_PASSWORD`: contraseña del usuario de la aplicación.
+- `DB_ROOT_PASSWORD`: contraseña del usuario root de MySQL.
+
+Se incluye `.env.example` con valores de ejemplo. Las contraseñas reales se configuran en `.env` local y `.env` está en `.gitignore`.
+
+### 6. Requisitos y criterios de aceptación
+
+Requisitos funcionales
+
+- **RF1:** `GET /` devuelve 200 y muestra los productos del catálogo.
+  - Comprobación: `curl -s http://localhost:8080/ | grep "Teclado mecánico"`.
+- **RF2:** `/css/estilos.css` devuelve 200 con `Content-Type: text/css`.
+  - Comprobación: `curl -I http://localhost:8080/css/estilos.css`.
+- **RF3:** una ruta inexistente devuelve 404.
+  - Comprobación: `curl -I http://localhost:8080/no-existe`.
+- **RF4:** los datos persisten tras `docker compose down` y `docker compose up -d`.
+  - Comprobación: `curl -s http://localhost:8080/` tras recrear.
+
+Requisitos no funcionales
+
+- **RNF1:** todos los servicios tienen `restart: unless-stopped`.
+- **RNF2:** `db` tiene healthcheck y `php` depende de que `db` esté healthy.
+- **RNF3:** si `php` se detiene, Nginx devuelve 502 pero sigue sirviendo los estáticos; si `db` se detiene, `/` devuelve 500 y el detalle aparece en el log de `php`.
+
+### 7. Procedimiento de despliegue
+
+1. `cp .env.example .env` y editar las contraseñas en `.env`.
+2. `docker compose up -d --build`.
+3. Esperar a que `db` pase a `healthy` (`docker compose ps`).
+4. Ejecutar `./pruebas.sh`.
+
+### 8. Pruebas
+
+![imagen de ejemplo](img/13.1.png)
+![imagen de ejemplo](img/13.2.png)
+![imagen de ejemplo](img/13.3.png)
+![imagen de ejemplo](img/13.4.png)
+![imagen de ejemplo](img/13.5.png)
+
+### 9. Operación
+
+Logs, copias de seguridad, actualización y vuelta atrás.
 
 Tareas
 Especificación. Antes de escribir la configuración, completa en docs/especificacion.md los apartados de descripción, arquitectura (diagrama Mermaid), componentes, recursos, configuración y secretos, y al menos cuatro requisitos funcionales y tres no funcionales con su criterio de aceptación.
